@@ -14,3 +14,7 @@ def register():
         production.PartyProductionWarehouse,
         production.Move,
         module='production_subcontract', type_='model')
+    Pool.register(
+        production.ProductionWork,
+        module='production_subcontract', type_='model',
+        depends=['production_work'])
