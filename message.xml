@@ -3,6 +3,10 @@
 this repository contains the full copyright notices and license terms. -->
 <tryton>
     <data grouped="1">
+        <!-- ir.message -->
+        <record model="ir.message" id="msg_missing_work_center">
+            <field name="text">No work center in warehouse "%(warehouse)s" can handle all the operations of production "%(production)s".</field>
+        </record>
     <record model="ir.message" id="no_subcontract_warehouse">
         <field name="text">The party "%(party)s" has no production location.</field>
     </record>

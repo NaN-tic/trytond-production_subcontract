@@ -163,13 +163,7 @@ class Production(metaclass=PoolMeta):
                 raise UserError(gettext(
                     'production_subcontract.no_subcontract_warehouse',
                     party=production.purchase_request.party.rec_name))
-            production.destination_warehouse = production.warehouse
-            production.warehouse = subcontract_warehouse
-            if not production.warehouse.production_location:
-                raise UserError(gettext(
-                    'production_subcontract.no_warehouse_production_location',
-                    warehouse=production.warehouse.rec_name))
-            production.location = production.warehouse.production_location
+            production._set_subcontract_warehouse(subcontract_warehouse)
 
             from_location = production.warehouse.storage_location
             to_location = production.destination_warehouse.storage_location
@@ -221,6 +215,15 @@ class Production(metaclass=PoolMeta):
     def _get_subcontract_warehouse(self):
         return (self.purchase_request and self.purchase_request.party
             and self.purchase_request.party.production_warehouse)
+
+    def _set_subcontract_warehouse(self, warehouse):
+        if not warehouse.production_location:
+            raise UserError(gettext(
+                    'production_subcontract.no_warehouse_production_location',
+                    warehouse=warehouse.rec_name))
+        self.destination_warehouse = self.warehouse
+        self.warehouse = warehouse
+        self.location = warehouse.production_location
 
     @classmethod
     def compute_request(cls, product, warehouse, quantity, date, company,
@@ -290,6 +293,51 @@ class Production(metaclass=PoolMeta):
             * (line.unit_price or Decimal('0')))
 
 # TODO: Internal shipment should be updated each time outputs are changed
+
+
+class ProductionWork(metaclass=PoolMeta):
+    __name__ = 'production'
+
+    def _set_subcontract_warehouse(self, warehouse):
+        from trytond.modules.production_work.exceptions import PickerError
+
+        pool = Pool()
+        WorkCenter = pool.get('production.work.center')
+
+        super()._set_subcontract_warehouse(warehouse)
+        works = self.works
+        if not (self.work_center or self.routing or works):
+            return
+
+        categories = [work.work_center_category for work in works]
+        if not works and self.routing:
+            # Draft productions have not generated their works yet.
+            categories = [step.operation.work_center_category
+                for step in self.routing.steps]
+        centers = WorkCenter.search([
+                ('company', '=', self.company.id),
+                ('warehouse', '=', warehouse.id),
+                ('parent', '=', None),
+                ])
+        picker = WorkCenter.get_picker()
+        # Select a single parent that can supply every operation category.
+        for center in centers:
+            try:
+                targets = [
+                    picker(center, category) if category else center
+                    for category in categories]
+            except PickerError:
+                continue
+            self.work_center = center
+            if works:
+                for work, target in zip(works, targets):
+                    work.work_center = target
+                self.works = works
+            return
+        raise UserError(gettext(
+                'production_subcontract.msg_missing_work_center',
+                production=self.rec_name, warehouse=warehouse.rec_name))
+
 
 class Purchase(metaclass=PoolMeta):
     __name__ = 'purchase.purchase'
