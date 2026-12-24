@@ -280,7 +280,7 @@ class Production(metaclass=PoolMeta):
 
         cost = super().get_cost(name)
         line = self.purchase_request and self.purchase_request.purchase_line
-        if not line:
+        if not line or not self.product:
             return cost
 
         quantity = Uom.compute_qty(
