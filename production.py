@@ -30,6 +30,22 @@ class PartyProductionWarehouse(ModelSQL, ValueMixin):
                 ('type', '=', 'warehouse'),
                 ])
 
+    def get_rec_name(self, name):
+        parts = []
+        if self.party:
+            parts.append(self.party.rec_name)
+        if self.production_warehouse:
+            parts.append(self.production_warehouse.rec_name)
+        return ' — '.join(parts) or super().get_rec_name(name)
+
+    @classmethod
+    def search_rec_name(cls, name, clause):
+        operator = 'AND' if clause[1].startswith(('!', 'not ')) else 'OR'
+        return [operator,
+            ('party.rec_name', *clause[1:]),
+            ('production_warehouse.rec_name', *clause[1:]),
+            ]
+
 
 class PurchaseRequest(metaclass=PoolMeta):
     __name__ = 'purchase.request'
