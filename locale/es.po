@@ -85,3 +85,7 @@ msgstr "Almacén de producción del tercero"
 msgctxt "view:production:"
 msgid "Create Purchase Request"
 msgstr "Crear solicitud de compra"
+
+msgctxt "model:party.party.production_warehouse,name:"
+msgid "Party Lang"
+msgstr "Idioma del tercero"
